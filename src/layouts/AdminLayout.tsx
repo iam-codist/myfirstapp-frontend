@@ -1,80 +1,21 @@
-import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 
 import Sidebar from "../components/admin/Sidebar";
 import AdminHeader from "../components/admin/AdminHeader";
+import { useAdminSession } from "../hooks/useAdminSession";
 
 export default function AdminLayout() {
-    const navigate = useNavigate();
-    const [status, setStatus] = useState<"checking" | "active" | "error">(
-        "checking",
-    );
+    const { status, secondsLeft } = useAdminSession();
 
-    const [deadline, setDeadline] = useState<number | null>(null);
-    const [secondsLeft, setSecondsLeft] = useState(0);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        let confirmedSession = false;
-        let timer: number | undefined;
-
-        async function checkSession() {
-            try {
-                const response = await fetch("/api/auth/me", {
-                    signal: controller.signal,
-                    cache: "no-store",
-                });
-
-                if (controller.signal.aborted) return;
-
-                if (response.status === 401) {
-                    navigate("/admin/login", {
-                        replace: true,
-                        state: { sessionExpired: confirmedSession },
-                    });
-                    return;
-                }
-
-                if (response.status === 204) {
-                    const remainingMs = Number(response.headers.get("X-Session-Remaining-Ms"));
-                    if (Number.isFinite(remainingMs) && remainingMs > 0) {
-                        setDeadline(performance.now() + remainingMs);
-                        setSecondsLeft(Math.ceil(remainingMs / 1000));
-                    } else {
-                        setDeadline(null);
-                    }
-
-                    confirmedSession = true;
-                    setStatus("active");
-                } else {
-                    setStatus("error");
-                }
-            } catch {
-                if (controller.signal.aborted) return;
-                setStatus("error");
-            }
-
-            timer = window.setTimeout(checkSession, 2000);
-        }
-
-        void checkSession();
-
-        return () => {
-            controller.abort();
-            window.clearTimeout(timer);
-        };
-    }, [navigate]);
-
-    useEffect(() => {
-        if (deadline === null) return;
-
-        const interval = window.setInterval(() => {
-            const remainingMs = deadline - performance.now();
-            setSecondsLeft(Math.max(0, Math.ceil(remainingMs / 1000)));
-        }, 250);
-
-        return () => window.clearInterval(interval);
-    }, [deadline]);
+    if (status === "signed-out" || status === "expired") {
+        return (
+            <Navigate
+                to="/admin/login"
+                replace
+                state={{ sessionExpired: status === "expired" }}
+            />
+        );
+    }
 
     if (status !== "active") {
         return (
@@ -94,7 +35,7 @@ export default function AdminLayout() {
                 <AdminHeader />
 
                 <main className="flex-1 min-h-0 overflow-y-auto p-8">
-                    {deadline !== null && (
+                    {secondsLeft !== null && (
                         <p className="mb-4 text-sm text-neutral-700 dark:text-neutral-200">
                             Session expires in{" "}
                             <span className="font-semibold tabular-nums">

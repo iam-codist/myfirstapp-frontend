@@ -9,6 +9,7 @@ import {
     Zap,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { signInAdmin } from "../../services/adminAuth";
 
 export default function Login() {
     const [username, setUsername] = useState("");
@@ -28,30 +29,14 @@ export default function Login() {
         setIsSubmitting(true);
 
         try {
-            const csrfResponse = await fetch("/api/auth/csrf");
+            const result = await signInAdmin(username, password);
 
-            if (!csrfResponse.ok) {
-                throw new Error("Unable to prepare sign-in");
-            }
-
-            const csrf = await csrfResponse.json();
-            const response = await fetch("/api/auth/login", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    [csrf.headerName]: csrf.token,
-                },
-                body: JSON.stringify({ username, password }),
-            });
-
-            if (response.status === 204) {
+            if (result === "signed-in") {
                 navigate("/admin", { replace: true });
-            } else if (response.status === 401) {
+            } else if (result === "invalid-credentials") {
                 setError("Incorrect username or password.");
-            } else if (response.status === 403) {
-                setError("Admin sign-in was denied.");
             } else {
-                setError("Unable to sign in right now. Please try again.");
+                setError("Admin sign-in was denied.");
             }
         } catch {
             setError("Unable to sign in right now. Please try again.");
