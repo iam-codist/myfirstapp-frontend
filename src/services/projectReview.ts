@@ -17,6 +17,7 @@ export type ReviewStudent = {
     saved: boolean;
     pending: boolean;
     published: boolean;
+    sheetPending?: boolean;
 };
 
 export const reviewCriteria = [

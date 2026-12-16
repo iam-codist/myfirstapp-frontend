@@ -38,6 +38,27 @@ export default function ProjectReview() {
     const pending = students?.filter((entry) => entry.pending).length ?? 0;
     const saved = students?.filter((entry) => entry.saved).length ?? 0;
     const published = students?.filter((entry) => entry.published).length ?? 0;
+    const sheetPending = students?.some((entry) => entry.sheetPending) ?? false;
+
+    useEffect(() => {
+        if (!sheetPending) return;
+        const controller = new AbortController();
+        let timer: number;
+        async function refreshSheetStatus() {
+            try {
+                const roster = await loadJudgeRoster(controller.signal);
+                if (!controller.signal.aborted) setStudents(roster);
+            } catch {
+                // Keep the last confirmed review status during temporary connection failures.
+            }
+            if (!controller.signal.aborted) timer = window.setTimeout(refreshSheetStatus, 12000);
+        }
+        timer = window.setTimeout(refreshSheetStatus, 12000);
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+    }, [sheetPending]);
 
     async function perform(action: () => Promise<string>) {
         setBusy(true);
@@ -98,6 +119,7 @@ export default function ProjectReview() {
                             <p><strong>{saved} / {students.length}</strong> reviewed</p>
                             <p><strong>{pending}</strong> ready to publish</p>
                             <p><strong>{published}</strong> on leaderboard</p>
+                            {sheetPending && <p role="status">Waiting for scorecard sync</p>}
                         </div>
                         <button type="button" disabled={busy || !pending} className={`${primary} inline-flex items-center gap-2`}
                             onClick={() => setConfirmPublish(true)}><Megaphone className="size-4" /> Publish results</button>
