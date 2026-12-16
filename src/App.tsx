@@ -4,6 +4,7 @@ import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 import MainLayout from "./layouts/MainLayout";
 import ServiceDetails from "./pages/ServiceDetails";
+import ServicesSection from "./components/ServicesSection";
 import Login from "./pages/admin/Login";
 import AdminLayout from "./layouts/AdminLayout";
 import Dashboard from "./pages/admin/Dashboard";
@@ -18,6 +19,7 @@ function App() {
             {/* Main/Public Routes */}
             <Route path="/" element={<MainLayout />}>
                 <Route index element={<Home />} />
+                <Route path="services" element={<ServicesSection />} />
                 <Route path="services/:slug" element={<ServiceDetails />} />
                 <Route path="about" element={<About />} />
                 <Route path="*" element={<NotFound />} />
