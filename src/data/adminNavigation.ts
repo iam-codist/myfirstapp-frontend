@@ -5,6 +5,7 @@ import {
     Briefcase,
     MessageSquare,
     Settings,
+    Trophy,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -20,6 +21,11 @@ export const adminNavigation: AdminMenu[] = [
         label: "Dashboard",
         path: "/admin",
         icon: LayoutDashboard,
+    },
+    {
+        label: "Project Review",
+        path: "/admin/project-review",
+        icon: Trophy,
     },
     {
         label: "Services",

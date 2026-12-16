@@ -3,19 +3,20 @@ interface CsrfToken {
     token: string;
 }
 
-export async function signInAdmin(username: string, password: string) {
+export async function adminCsrfHeaders() {
     const csrfResponse = await fetch("/api/auth/csrf");
     if (!csrfResponse.ok) {
-        throw new Error("Unable to prepare sign-in");
+        throw new Error("Unable to prepare the request");
     }
 
     const csrf: CsrfToken = await csrfResponse.json();
+    return { "Content-Type": "application/json", [csrf.headerName]: csrf.token };
+}
+
+export async function signInAdmin(username: string, password: string) {
     const response = await fetch("/api/auth/login", {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            [csrf.headerName]: csrf.token,
-        },
+        headers: await adminCsrfHeaders(),
         body: JSON.stringify({ username, password }),
     });
 

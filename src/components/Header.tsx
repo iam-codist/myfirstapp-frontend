@@ -77,6 +77,10 @@ export default function Header() {
                         )}
                     </div>
 
+                    <NavLink to="/teams" className={({ isActive }) => isActive ? "font-medium text-white" : "text-neutral-300 hover:text-white"}>
+                        Teams
+                    </NavLink>
+
                     <NavLink
                         to={site.about.to}
                         className={({ isActive }) =>

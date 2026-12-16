@@ -1,0 +1,121 @@
+.review-stage {
+    background:
+        radial-gradient(ellipse at 50% 10%, #7b4837 0%, transparent 55%),
+        radial-gradient(ellipse at 100% 100%, #3b2948 0%, transparent 55%),
+        #201b20;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .review-stage {
+        animation: review-arrive 650ms cubic-bezier(.2,.7,.2,1) both;
+    }
+
+    .review-enter {
+        animation: review-arrive 500ms cubic-bezier(.2,.7,.2,1) both;
+    }
+
+    .review-confetti i {
+        animation: review-fall 1150ms ease-out both;
+    }
+}
+
+@keyframes review-arrive {
+    from { opacity: 0; transform: translateY(18px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes review-fall {
+    from { opacity: 1; transform: translate3d(0, -25px, 0) rotate(0); }
+    to { opacity: 0; transform: translate3d(var(--review-drift), 65vh, 0) rotate(420deg); }
+}
+
+.review-hero-panel {
+    background:
+        radial-gradient(ellipse at 75% 24%, #b66c4f60, transparent 64%),
+        repeating-linear-gradient(125deg, #ffc89b0c 0 1px, transparent 1px 17px),
+        #130f1b;
+}
+
+.review-team-card:hover,
+.review-team-card[aria-expanded="true"] {
+    border-color: #de9a72;
+}
+
+.review-podium-card {
+    background: radial-gradient(ellipse at top right, #845443, transparent 80%), #251f2c;
+}
+
+.deck-caption {
+    margin-bottom: .9rem;
+    color: #fed7aa;
+    font-size: .75rem;
+    font-weight: 650;
+    letter-spacing: .19em;
+    text-transform: uppercase;
+}
+
+.deck-orbit {
+    border: 1px solid #ffc89b40;
+    box-shadow: 0 0 65px #ffb77e24, inset 0 0 90px #ffb77e1a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .deck-orbit {
+        animation: deck-halo 3s ease-in-out infinite alternate;
+    }
+}
+
+@keyframes deck-halo {
+    from { transform: scale(.9) rotate(-6deg); opacity: .65; }
+    to { transform: scale(1.2) rotate(6deg); opacity: 1; }
+}
+
+.review-team-card {
+    background-image: radial-gradient(ellipse at 100% 0%, #fbab701c, transparent 57%);
+}
+
+.project-deck .review-stage {
+    isolation: isolate;
+    background: var(--deck-ink);
+}
+
+.project-deck .deck-caption,
+.project-deck .deck-accent {
+    color: var(--deck-accent);
+}
+
+.deck-aura {
+    position: absolute;
+    z-index: -1;
+    inset: -22%;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse at 16% 27%, color-mix(in oklch, var(--deck-main), transparent 30%), transparent 45%),
+        radial-gradient(ellipse at 80% 12%, color-mix(in oklch, var(--deck-second), transparent 25%), transparent 43%),
+        radial-gradient(ellipse at 62% 84%, color-mix(in oklch, var(--deck-third), transparent 24%), transparent 54%);
+    opacity: .7;
+    mask-image: linear-gradient(#000, #000 65%, transparent);
+}
+
+.project-deck .deck-orbit {
+    border-color: color-mix(in oklch, var(--deck-accent), transparent 60%);
+    box-shadow: 0 0 90px color-mix(in oklch, var(--deck-main), transparent 48%);
+}
+
+.deck-avatar {
+    color: var(--deck-ink);
+    background: var(--deck-accent);
+}
+
+.deck-profile {
+    background-image: radial-gradient(ellipse at top right, color-mix(in oklch, var(--deck-main), transparent 86%), transparent 62%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .deck-aura { animation: deck-aura-drift 10s ease-in-out infinite alternate; }
+}
+
+@keyframes deck-aura-drift {
+    from { transform: translate3d(-4%, -3%, 0) rotate(-7deg) scale(1); }
+    to { transform: translate3d(5%, 4%, 0) rotate(9deg) scale(1.13); }
+}
