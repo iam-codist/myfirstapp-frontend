@@ -14,8 +14,14 @@ type Scene = {
     effect: "welcome" | "team" | "project" | "contributor";
 };
 
-export default function DeckOpening({ deck, onFinish }: { deck: ReviewDeck; onFinish: () => void }) {
-    const stage = useRef<HTMLElement>(null);
+export default function DeckOpening({ deck, assembling, onAssemble, onFinish }: {
+    deck: ReviewDeck;
+    assembling: boolean;
+    onAssemble: () => void;
+    onFinish: () => void;
+}) {
+    const stage = useRef<HTMLDialogElement>(null);
+    const opening = useRef<gsap.core.Timeline>(null);
 
     const scenes: Scene[] = [
         { label: "ST04 Project Review", title: "Welcome to the showcase", effect: "welcome" },
@@ -40,13 +46,16 @@ export default function DeckOpening({ deck, onFinish }: { deck: ReviewDeck; onFi
             queueMicrotask(onFinish);
             return;
         }
+        root.showModal();
         motion.addEventListener("change", stopForReducedMotion);
 
-        const timeline = gsap.timeline({ onComplete: onFinish });
+        const timeline = gsap.timeline({ onComplete: onAssemble });
+        opening.current = timeline;
         const revealCuts: SplitText[] = [];
         const progress = root.querySelectorAll("[data-opening-progress]");
         const sweep = root.querySelector("[data-opening-sweep]");
         const rings = root.querySelectorAll("[data-opening-ring]");
+        const light = root.querySelector("[data-opening-light]");
         const panels = root.querySelectorAll<HTMLElement>("[data-opening-scene]");
 
         panels.forEach((panel, index) => {
@@ -85,6 +94,13 @@ export default function DeckOpening({ deck, onFinish }: { deck: ReviewDeck; onFi
                     .fromTo(rings, { scale: 0.85, opacity: 0.22 }, { scale: 1.32, opacity: 0, duration: 1.28, stagger: 0.14, ease: "power2.out", immediateRender: false }, cue);
             }
 
+            if (light) {
+                timeline.fromTo(light, { opacity: 0, scale: 0.72 }, {
+                    opacity: isProject ? 0.68 : 0.45, scale: 1.1, duration: 0.58,
+                    ease: "power2.out", immediateRender: false,
+                }, cue).to(light, { opacity: 0, scale: 1.28, duration: 0.88 }, `${cue}+=0.58`);
+            }
+
             if (index < panels.length - 1) {
                 timeline.to(panel, { autoAlpha: 0, y: -11, duration: 0.28, ease: "power2.in" }, `${cue}+=${isProject ? 1.86 : 1.48}`);
             }
@@ -93,19 +109,35 @@ export default function DeckOpening({ deck, onFinish }: { deck: ReviewDeck; onFi
         return () => {
             motion.removeEventListener("change", stopForReducedMotion);
             revealCuts.forEach((split) => split.revert());
+            if (root.open) root.close();
+            opening.current = null;
         };
     }, { scope: stage });
 
+    useGSAP(() => {
+        const root = stage.current;
+        if (!assembling || !root?.open) return;
+        opening.current?.pause();
+        gsap.timeline({ onComplete: onFinish, defaults: { ease: "power3.inOut" } })
+            .to(root.querySelector("[data-opening-content]"), { opacity: 0, scale: 1.045, y: -12, duration: 0.34 })
+            .to(root, { opacity: 0, clipPath: "inset(3% 3% 3% 3% round 28px)", duration: 0.72 }, 0.08);
+    }, { scope: stage, dependencies: [assembling], revertOnUpdate: true });
+
     return (
-        <section ref={stage} aria-label="Project deck introduction" className="review-stage deck-opening relative isolate grid min-h-[min(76dvh,44rem)] place-items-center overflow-hidden rounded-4xl px-5 py-20 text-center text-white sm:px-10">
+        <dialog ref={stage} aria-label="Project deck introduction" aria-modal="true"
+            data-assembling={assembling || undefined}
+            onCancel={(event) => { event.preventDefault(); onAssemble(); }}
+            className="review-stage deck-opening isolate place-items-center overflow-hidden px-5 py-20 text-center text-white sm:px-10">
             <div className="deck-aura" aria-hidden="true" />
             <div className="opening-grid" aria-hidden="true" />
+            <div className="opening-dust" aria-hidden="true" />
+            <div className="opening-light" data-opening-light aria-hidden="true" />
             <div className="opening-rings" aria-hidden="true"><i data-opening-ring /><i data-opening-ring /><i data-opening-ring /></div>
             <div className="opening-sweep" data-opening-sweep aria-hidden="true" />
             <div className="opening-progress" aria-hidden="true">
                 {scenes.map((scene, index) => <span key={index}><i data-opening-progress title={scene.label} /></span>)}
             </div>
-            <div className="relative grid w-full max-w-5xl place-items-center" aria-hidden="true">
+            <div data-opening-content className="relative grid w-full max-w-5xl place-items-center" aria-hidden="true">
                 {scenes.map((scene, index) => (
                     <div key={index} data-opening-scene={scene.effect} className="invisible col-start-1 row-start-1 min-w-0">
                         {scene.effect === "welcome" && <Sparkles className="deck-accent mx-auto mb-5 size-9" />}
@@ -115,10 +147,10 @@ export default function DeckOpening({ deck, onFinish }: { deck: ReviewDeck; onFi
                     </div>
                 ))}
             </div>
-            <button type="button" onClick={onFinish}
-                className="absolute right-4 bottom-4 inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/30 px-4 py-2 text-sm font-semibold hover:bg-white/10 sm:right-6 sm:bottom-6">
+            <button type="button" onClick={onAssemble} aria-disabled={assembling}
+                className="opening-skip absolute inline-flex items-center gap-2 rounded-full border border-white/30 bg-black/30 px-4 py-2 text-sm font-semibold hover:bg-white/10">
                 Skip intro <ArrowRight className="size-4" aria-hidden="true" />
             </button>
-        </section>
+        </dialog>
     );
 }

@@ -14,7 +14,9 @@ function initials(name: string) {
 }
 
 function DeckPresentation({ deck, id }: { deck: ReviewDeck; id: string }) {
-    const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const [phase, setPhase] = useState<"playing" | "assembling" | "ready">(() =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "ready" : "playing");
+    const showingDeck = phase !== "playing";
     const assembled = useRef<HTMLDivElement>(null);
     const heading = useRef<HTMLHeadingElement>(null);
     const focusDeck = useRef(false);
@@ -27,33 +29,38 @@ function DeckPresentation({ deck, id }: { deck: ReviewDeck; id: string }) {
         "--deck-ink": `oklch(18% .035 ${hue})`,
     } as CSSProperties;
 
+    const assembleDeck = useCallback(() => {
+        setPhase((current) => current === "playing" ? "assembling" : current);
+    }, []);
+
     const finishOpening = useCallback(() => {
         focusDeck.current = true;
-        setPlaying(false);
+        setPhase("ready");
     }, []);
 
     useGSAP(() => {
         const root = assembled.current;
-        if (playing || !root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (!showingDeck || !root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
         gsap.timeline({ defaults: { ease: "power3.out" } })
-            .from(root.querySelector("[data-deck-hero]"), { opacity: 0, scale: 0.985, duration: 0.52 })
-            .from(root.querySelectorAll("[data-deck-line]"), { opacity: 0, y: 20, duration: 0.54, stagger: 0.09 }, 0.10)
-            .from(root.querySelectorAll("[data-deck-profile]"), { opacity: 0, y: 29, scale: 0.96, duration: 0.54, stagger: 0.11 }, 0.32);
-    }, { scope: assembled, dependencies: [playing], revertOnUpdate: true });
+            .from(root.querySelector("[data-deck-hero]"), { opacity: 0, y: 22, scale: 0.965, duration: 0.8 })
+            .from(root.querySelectorAll("[data-deck-line]"), { opacity: 0, y: 20, duration: 0.65, stagger: 0.09 }, 0.12)
+            .from(root.querySelectorAll("[data-deck-profile]"), { opacity: 0, y: 29, scale: 0.96, duration: 0.68, stagger: 0.11 }, 0.38);
+    }, { scope: assembled, dependencies: [showingDeck], revertOnUpdate: true });
 
     useEffect(() => {
-        if (!playing && focusDeck.current) {
+        if (phase === "ready" && focusDeck.current) {
             heading.current?.focus({ preventScroll: true });
             focusDeck.current = false;
         }
-    }, [playing]);
+    }, [phase]);
 
     return (
         <div className="project-deck" style={palette}>
-            {playing && <DeckOpening deck={deck} onFinish={finishOpening} />}
+            {phase !== "ready" && <DeckOpening deck={deck} assembling={phase === "assembling"}
+                onAssemble={assembleDeck} onFinish={finishOpening} />}
 
-            {!playing && (
+            {showingDeck && (
                 <div ref={assembled}>
                     <section data-deck-hero className="review-stage deck-final-hero relative overflow-hidden rounded-4xl p-7 text-white sm:p-14">
                         <div aria-hidden="true" className="deck-aura" />
@@ -70,7 +77,8 @@ function DeckPresentation({ deck, id }: { deck: ReviewDeck; id: string }) {
                             </p>
                             {deck.description && <p data-deck-line className="mt-5 max-w-2xl whitespace-pre-line text-pretty leading-relaxed text-neutral-200">{deck.description}</p>}
                             <button type="button" className="mt-7 inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-2 text-sm font-semibold motion-reduce:hidden"
-                                onClick={() => setPlaying(true)}><RotateCcw className="size-4" /> Replay intro</button>
+                                onClick={() => { window.scrollTo(0, 0); setPhase("playing"); }}>
+                                <RotateCcw className="size-4" /> Replay intro</button>
                         </div>
                     </section>
                     <section aria-labelledby="contributor-title" className="mt-10">

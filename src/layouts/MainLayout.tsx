@@ -5,13 +5,13 @@ import ThemeSelect from "../theme/ThemeSelect";
 
 function MainLayout() {
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="site-layout min-h-screen flex flex-col">
             <Header />
             <main className="flex-1">
                 <Outlet />
             </main>
             <Footer />
-            <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
+            <div data-site-chrome className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
                 <ThemeSelect floating />
             </div>
         </div>
