@@ -54,22 +54,6 @@
     text-transform: uppercase;
 }
 
-.deck-orbit {
-    border: 1px solid #ffc89b40;
-    box-shadow: 0 0 65px #ffb77e24, inset 0 0 90px #ffb77e1a;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .deck-orbit {
-        animation: deck-halo 3s ease-in-out infinite alternate;
-    }
-}
-
-@keyframes deck-halo {
-    from { transform: scale(.9) rotate(-6deg); opacity: .65; }
-    to { transform: scale(1.2) rotate(6deg); opacity: 1; }
-}
-
 .review-team-card {
     background-image: radial-gradient(ellipse at 100% 0%, #fbab701c, transparent 57%);
 }
@@ -97,11 +81,6 @@
     mask-image: linear-gradient(#000, #000 65%, transparent);
 }
 
-.project-deck .deck-orbit {
-    border-color: color-mix(in oklch, var(--deck-accent), transparent 60%);
-    box-shadow: 0 0 90px color-mix(in oklch, var(--deck-main), transparent 48%);
-}
-
 .deck-avatar {
     color: var(--deck-ink);
     background: var(--deck-accent);
@@ -118,4 +97,118 @@
 @keyframes deck-aura-drift {
     from { transform: translate3d(-4%, -3%, 0) rotate(-7deg) scale(1); }
     to { transform: translate3d(5%, 4%, 0) rotate(9deg) scale(1.13); }
+}
+
+.deck-opening,
+.deck-final-hero {
+    border: 1px solid color-mix(in oklch, var(--deck-accent), transparent 78%);
+}
+
+.project-deck .deck-opening,
+.project-deck .deck-final-hero {
+    animation: none;
+}
+
+.opening-title {
+    max-width: 100%;
+    font-weight: 680;
+    line-height: 1.02;
+    letter-spacing: -.065em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    text-shadow: 0 3px 40px color-mix(in oklch, var(--deck-main), transparent 58%);
+    perspective: 1000px;
+}
+
+.opening-title--welcome { font-size: clamp(2.8rem, 8vw, 6.5rem); }
+.opening-title--team { font-size: clamp(3.2rem, 9vw, 8.3rem); }
+.opening-title--project { font-size: clamp(2.5rem, 7.5vw, 6.5rem); }
+.opening-title--contributor { font-size: clamp(2.65rem, 8vw, 6.25rem); }
+
+.opening-word,
+.opening-character {
+    transform-origin: 50% 95%;
+}
+
+.opening-grid {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(90deg, #fff 1px, transparent 1px) 50% 50% / 38px 38px,
+        linear-gradient(#fff 1px, transparent 1px) 50% 50% / 38px 38px;
+    opacity: .075;
+    mask-image: radial-gradient(ellipse at center, transparent 17%, #000 86%);
+}
+
+.opening-rings {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.opening-rings i {
+    grid-area: 1 / 1;
+    width: min(46vw, 27rem);
+    aspect-ratio: 1;
+    border: 1px solid var(--deck-accent);
+    border-radius: 32%;
+    transform: rotate(45deg);
+    opacity: 0;
+}
+
+.opening-rings i:nth-child(2) { width: min(57vw, 33rem); }
+.opening-rings i:nth-child(3) { width: min(68vw, 38rem); }
+
+.opening-sweep {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: -20% 30%;
+    background: linear-gradient(105deg, transparent 24%, var(--deck-accent) 49%, transparent 73%);
+    filter: blur(58px);
+    opacity: 0;
+}
+
+.opening-progress {
+    position: absolute;
+    inset: 1.4rem clamp(1.5rem, 5vw, 4rem) auto;
+    display: flex;
+    gap: .45rem;
+}
+
+.opening-progress span {
+    flex: 1;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #ffffff2b;
+}
+
+.opening-progress i {
+    display: block;
+    height: 100%;
+    background: var(--deck-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+/* Linear gradient text adapted from React Bits GradientText. */
+.deck-gradient-title {
+    color: var(--deck-accent);
+    background-image: repeating-linear-gradient(110deg, var(--deck-accent) 0%, #fff 30%, var(--deck-accent) 60%, var(--deck-accent) 100%);
+    background-size: 230% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .deck-gradient-title { animation: deck-text-sheen 5s ease-in-out 2 alternate; }
+}
+
+@keyframes deck-text-sheen {
+    to { background-position: 100% 50%; }
 }
