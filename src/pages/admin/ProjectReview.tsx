@@ -1,7 +1,8 @@
-import { Check, ExternalLink, LockKeyhole, Megaphone, UsersRound } from "lucide-react";
+import { Check, Download, ExternalLink, LockKeyhole, Megaphone, UsersRound } from "lucide-react";
 import { useEffect, useState, type CSSProperties, type SubmitEvent } from "react";
 import {
-    importReviewRoster, loadJudgeRoster, publishReviews, reviewCriteria, saveReview, teamKey,
+    importReviewRoster, loadJudgeRoster, publishReviews, reviewCriteria, saveReview, teamKey, teamStatusLabels,
+    type TeamStatus,
     type ReviewStudent,
 } from "../../services/projectReview";
 import "../projectReview.css";
@@ -30,35 +31,36 @@ export default function ProjectReview() {
         return () => controller.abort();
     }, [loadAttempt]);
 
-    const teams = [...new Map(students?.map((entry) => [teamKey(entry), entry])).entries()];
-    const activeTeam = team || teams.find(([key]) =>
-        students?.some((entry) => teamKey(entry) === key && !entry.saved))?.[0] || teams[0]?.[0];
-    const members = students?.filter((entry) => teamKey(entry) === activeTeam) ?? [];
+    useEffect(() => {
+        const controller = new AbortController();
+        const refreshOnFocus = () => {
+            void loadJudgeRoster(controller.signal).then(setStudents).catch(() => {});
+        };
+        window.addEventListener("focus", refreshOnFocus);
+        return () => {
+            window.removeEventListener("focus", refreshOnFocus);
+            controller.abort();
+        };
+    }, []);
+
+    const grouped = new Map<string, ReviewStudent[]>();
+    for (const entry of students ?? []) {
+        const key = teamKey(entry);
+        grouped.set(key, [...(grouped.get(key) ?? []), entry]);
+    }
+    const teamStatuses = [...grouped].map(([key, members]) => {
+        const status: TeamStatus = members.every((entry) => entry.saved) ? "reviewed"
+            : members.some((entry) => entry.saved || entry.presentationStarted) ? "ongoing" : "pending";
+        return { key, status, lead: members[0], deckId: Math.min(...members.map((entry) => entry.id)) };
+    });
+    const activeTeam = team || teamStatuses.find((entry) => entry.status === "ongoing")?.key
+        || teamStatuses.find((entry) => entry.status === "pending")?.key || teamStatuses[0]?.key;
+    const currentTeam = teamStatuses.find((entry) => entry.key === activeTeam);
+    const members = activeTeam ? grouped.get(activeTeam) ?? [] : [];
     const student = members.find((entry) => entry.id === studentId) ?? members.find((entry) => !entry.saved) ?? members[0];
     const pending = students?.filter((entry) => entry.pending).length ?? 0;
     const saved = students?.filter((entry) => entry.saved).length ?? 0;
     const published = students?.filter((entry) => entry.published).length ?? 0;
-    const sheetPending = students?.some((entry) => entry.sheetPending) ?? false;
-
-    useEffect(() => {
-        if (!sheetPending) return;
-        const controller = new AbortController();
-        let timer: number;
-        async function refreshSheetStatus() {
-            try {
-                const roster = await loadJudgeRoster(controller.signal);
-                if (!controller.signal.aborted) setStudents(roster);
-            } catch {
-                // Keep the last confirmed review status during temporary connection failures.
-            }
-            if (!controller.signal.aborted) timer = window.setTimeout(refreshSheetStatus, 12000);
-        }
-        timer = window.setTimeout(refreshSheetStatus, 12000);
-        return () => {
-            controller.abort();
-            window.clearTimeout(timer);
-        };
-    }, [sheetPending]);
 
     async function perform(action: () => Promise<string>) {
         setBusy(true);
@@ -100,10 +102,15 @@ export default function ProjectReview() {
                     <h1 className="text-3xl font-bold tracking-tight">Project review</h1>
                     <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-300">Save each review privately. Publish results when your round is ready.</p>
                 </div>
-                <a href="/leaderboard" target="_blank" rel="noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium dark:border-neutral-700">
-                    Student view <ExternalLink className="size-4" />
-                </a>
+                <div className="flex flex-wrap gap-2">
+                    <a href="/api/project-review/judge/export" download className={`${primary} inline-flex items-center gap-2 text-sm`}>
+                        <Download className="size-4" aria-hidden="true" /> Export report
+                    </a>
+                    <a href="/teams" target="_blank" rel="noreferrer"
+                        className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium dark:border-neutral-700">
+                        Student team list <ExternalLink className="size-4" aria-hidden="true" />
+                    </a>
+                </div>
             </div>
 
             {notice && <p role="status" className="flex items-center gap-2 rounded-xl bg-lime-100 p-3 text-neutral-900"><Check className="size-4" />{notice}</p>}
@@ -119,7 +126,9 @@ export default function ProjectReview() {
                             <p><strong>{saved} / {students.length}</strong> reviewed</p>
                             <p><strong>{pending}</strong> ready to publish</p>
                             <p><strong>{published}</strong> on leaderboard</p>
-                            {sheetPending && <p role="status">Waiting for scorecard sync</p>}
+                            {Object.entries(teamStatusLabels).map(([status, label]) => (
+                                <p key={status}><strong>{teamStatuses.filter((entry) => entry.status === status).length}</strong> {label.toLowerCase()}</p>
+                            ))}
                         </div>
                         <button type="button" disabled={busy || !pending} className={`${primary} inline-flex items-center gap-2`}
                             onClick={() => setConfirmPublish(true)}><Megaphone className="size-4" /> Publish results</button>
@@ -146,7 +155,13 @@ export default function ProjectReview() {
                                         setTeam(event.target.value);
                                         setStudentId(undefined);
                                     }}>
-                                        {teams.map(([key, entry]) => <option key={key} value={key}>{entry.team} · {entry.project}</option>)}
+                                        {Object.entries(teamStatusLabels).map(([status, label]) => (
+                                            <optgroup key={status} label={label}>
+                                                {teamStatuses.filter((entry) => entry.status === status).map(({key, lead}) => (
+                                                    <option key={key} value={key}>{lead.team} · {lead.project}</option>
+                                                ))}
+                                            </optgroup>
+                                        ))}
                                     </select>
                                 </label>
                                 <label className="grid gap-2 text-sm font-medium">Student
@@ -157,6 +172,15 @@ export default function ProjectReview() {
                                     </select>
                                 </label>
                             </div>
+
+                            {currentTeam && (
+                                <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                                    <strong>{teamStatusLabels[currentTeam.status]}</strong>
+                                    <a href={`/teams/${currentTeam.deckId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4">
+                                        Open team deck <ExternalLink className="size-4" aria-hidden="true" />
+                                    </a>
+                                </div>
+                            )}
 
                             <form key={student.id} className="mt-6" onSubmit={submitMarks}>
                                 <div className="mb-4 flex items-center gap-2">

@@ -1,4 +1,4 @@
-import { adminCsrfHeaders } from "./adminAuth";
+import { adminCsrfHeaders, checkAdminSession } from "./adminAuth";
 
 export type ReviewDeck = {
     team: string;
@@ -7,7 +7,13 @@ export type ReviewDeck = {
     description: string | null;
     contributors: { name: string; department: string | null }[];
 };
-export type ReviewTeam = { id: number; team: string; project: string; members: number };
+export const teamStatusLabels = {
+    ongoing: "Ongoing Presentation",
+    pending: "Pending",
+    reviewed: "Reviewed",
+} as const;
+export type TeamStatus = keyof typeof teamStatusLabels;
+export type ReviewTeam = { id: number; team: string; project: string; members: number; status: TeamStatus };
 export type ReviewResult = { name: string; team: string; project: string; score: number };
 export type ReviewStudent = {
     id: number;
@@ -17,7 +23,7 @@ export type ReviewStudent = {
     saved: boolean;
     pending: boolean;
     published: boolean;
-    sheetPending?: boolean;
+    presentationStarted: boolean;
 };
 
 export const reviewCriteria = [
@@ -61,6 +67,13 @@ export async function loadReviewDeck(id: string, signal: AbortSignal): Promise<R
     if (response.status === 404) return null;
     if (!response.ok) throw new Error("Unable to load the project deck.");
     return response.json();
+}
+
+export async function startPresentationIfJudge(id: string, signal: AbortSignal) {
+    const session = await checkAdminSession(signal);
+    if (session.active && !signal.aborted) {
+        await request(`judge/presentations/${encodeURIComponent(id)}`, signal, {});
+    }
 }
 
 export async function loadReview(signal: AbortSignal) {

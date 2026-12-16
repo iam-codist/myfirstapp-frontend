@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { Link, useParams } from "react-router-dom";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { loadReviewDeck, type ReviewDeck } from "../services/projectReview";
+import { loadReviewDeck, startPresentationIfJudge, type ReviewDeck } from "../services/projectReview";
 import DeckOpening from "../components/review/DeckOpening";
 import "./projectReview.css";
 
@@ -116,12 +116,24 @@ export default function ProjectDeck() {
     }, [id, retry]);
 
     const current = state?.id === id ? state : undefined;
+    const hasDeck = !!current?.deck;
+    const [presentationError, setPresentationError] = useState("");
+    useEffect(() => {
+        if (!hasDeck) return;
+        const controller = new AbortController();
+        void startPresentationIfJudge(id, controller.signal).catch(() => {
+            if (!controller.signal.aborted) setPresentationError(id);
+        });
+        return () => controller.abort();
+    }, [id, hasDeck]);
+
     return (
         <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8 sm:py-10">
             <nav aria-label="Project deck" className="mb-5 flex flex-wrap items-center justify-between gap-3 text-sm font-semibold">
                 <Link to="/teams" className="inline-flex items-center gap-2"><ArrowLeft className="size-4" /> All teams</Link>
                 <Link to="/leaderboard" className="inline-flex items-center gap-2">Leaderboard <ArrowUpRight className="size-4" /></Link>
             </nav>
+            {presentationError === id && <p role="status" className="mb-4 text-sm">Presentation status could not update. Reload to retry.</p>}
             {!current && <p role="status" className="flex items-center gap-2"><Clapperboard className="size-4" /> Loading project deck…</p>}
             {current?.error && <div role="alert"><p>Unable to open this project deck.</p><button onClick={() => { setState(undefined); setRetry((value) => value + 1); }} className="mt-3 underline" type="button">Try again</button></div>}
             {current?.deck === null && <p>This project deck could not be found.</p>}
