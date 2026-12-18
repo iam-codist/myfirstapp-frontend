@@ -15,6 +15,7 @@ import ProjectReview from "./pages/admin/ProjectReview";
 const ProjectTeams = lazy(() => import("./pages/ProjectTeams"));
 const ProjectDeck = lazy(() => import("./pages/ProjectDeck"));
 const ProjectLeaderboard = lazy(() => import("./pages/ProjectLeaderboard"));
+const StudentResults = lazy(() => import("./pages/StudentResults"));
 
 function App() {
     return (
@@ -42,6 +43,11 @@ function App() {
                 <Route path="leaderboard" element={
                     <Suspense fallback={<p role="status" className="p-8">Loading leaderboard…</p>}>
                         <ProjectLeaderboard />
+                    </Suspense>
+                } />
+                <Route path="results" element={
+                    <Suspense fallback={<p role="status" className="p-8">Loading results…</p>}>
+                        <StudentResults />
                     </Suspense>
                 } />
                 <Route path="about" element={<About />} />

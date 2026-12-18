@@ -81,6 +81,10 @@ export default function Header() {
                         Teams
                     </NavLink>
 
+                    <NavLink to="/results" className={({ isActive }) => isActive ? "font-medium text-white" : "text-neutral-300 hover:text-white"}>
+                        Results
+                    </NavLink>
+
                     <NavLink
                         to={site.about.to}
                         className={({ isActive }) =>
