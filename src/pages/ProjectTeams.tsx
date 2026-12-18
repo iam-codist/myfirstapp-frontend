@@ -15,13 +15,17 @@ export default function ProjectTeams() {
         const controller = new AbortController();
         let timer: number;
         async function refresh() {
+            let failed = false;
             try {
                 setCatalog(await loadReviewTeams(controller.signal));
                 setError(false);
             } catch {
+                failed = true;
                 if (!controller.signal.aborted) setError(true);
             } finally {
-                if (!controller.signal.aborted) timer = window.setTimeout(refresh, 12000);
+                if (!controller.signal.aborted) {
+                    timer = window.setTimeout(refresh, failed ? 4000 : 12000);
+                }
             }
         }
         void refresh();

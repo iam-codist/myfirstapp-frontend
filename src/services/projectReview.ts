@@ -41,21 +41,31 @@ export function teamKey(entry: { team: string; project: string }) {
 }
 
 async function request(path: string, signal?: AbortSignal, body?: unknown) {
-    const response = await fetch(`/api/project-review/${path}`, {
-        signal,
-        cache: "no-store",
-        ...(body === undefined ? {} : {
-            method: "POST",
-            headers: await adminCsrfHeaders(),
-            body: JSON.stringify(body),
-        }),
-    });
-    if (!response.ok) {
-        throw new Error(response.status === 401
-            ? "Your judge session expired. Sign in again to continue."
-            : "The review request failed. Please try again.");
+    const attemptController = new AbortController();
+    const onAbort = () => attemptController.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const timeoutId = window.setTimeout(() => attemptController.abort(), 15000);
+
+    try {
+        const response = await fetch(`/api/project-review/${path}`, {
+            signal: attemptController.signal,
+            cache: "no-store",
+            ...(body === undefined ? {} : {
+                method: "POST",
+                headers: await adminCsrfHeaders(),
+                body: JSON.stringify(body),
+            }),
+        });
+        if (!response.ok) {
+            throw new Error(response.status === 401
+                ? "Your judge session expired. Sign in again to continue."
+                : "The review request failed. Please try again.");
+        }
+        return response;
+    } finally {
+        window.clearTimeout(timeoutId);
+        signal?.removeEventListener("abort", onAbort);
     }
-    return response;
 }
 
 export async function loadReviewTeams(signal: AbortSignal): Promise<ReviewTeam[]> {
